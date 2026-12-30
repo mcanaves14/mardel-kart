@@ -11,9 +11,10 @@ const Red={
   // Se ocupa el primer lugar libre de la sala; el nombre sale del link familiar
   lugar(n){return new Promise((ok,mal)=>{const p=new Peer(`mdk-${this.sala}-${n}`,window.MDK_PEER||{});let f=false;const fin=(g,v)=>{if(!f){f=true;clearTimeout(r);g(v)}},r=setTimeout(()=>{p.destroy();fin(mal,new Error('tiempo'))},12000);
     p.on('open',()=>fin(ok,p));p.on('error',e=>{if(f)return;if(e.type==='unavailable-id'){p.destroy();fin(ok,null)}else{p.destroy();fin(mal,e)}})})},
-  enchufar(c){const n=+c.peer.split('-').pop();if(!c.peer.startsWith(`mdk-${this.sala}-`)||!(n>=1&&n<=this.LUG)||n===this.n){c.close();return}
-    c.on('open',()=>{const v=this.con.get(n);this.con.set(n,c);if(v&&v!==c)v.close();this.sucio=true});
-    c.on('data',d=>{if(this.con.get(n)!==c)this.con.set(n,c);if(d&&typeof d==='object'&&d.g){this.otros.set('j'+n,d);this.visto.set(n,performance.now())}});
+  enchufar(c){const P=this.peer;if(!P){c.close();return}const n=+c.peer.split('-').pop();if(!c.peer.startsWith(`mdk-${this.sala}-`)||!(n>=1&&n<=this.LUG)||n===this.n){c.close();return}
+    // Lo que llega tarde, después de salir de la sala, se descarta
+    c.on('open',()=>{if(this.peer!==P){c.close();return}const v=this.con.get(n);this.con.set(n,c);if(v&&v!==c)v.close();this.sucio=true});
+    c.on('data',d=>{if(this.peer!==P)return;if(this.con.get(n)!==c)this.con.set(n,c);if(d&&typeof d==='object'&&d.g){this.otros.set('j'+n,d);this.visto.set(n,performance.now())}});
     c.on('close',()=>{if(this.con.get(n)===c)this.baja1(n)});c.on('error',()=>{})},
   baja1(n){this.con.delete(n);this.otros.delete('j'+n);this.visto.delete(n)},
   llamar(n){if(n===this.n||this.con.has(n)||!this.peer||this.peer.disconnected)return;try{const c=this.peer.connect(`mdk-${this.sala}-${n}`,{serialization:'json',reliable:false});if(c)this.enchufar(c)}catch(e){}},
@@ -47,3 +48,6 @@ const Red={
   salir(){clearInterval(this.reloj);const p=this.peer;this.peer=null;for(const c of this.con.values())try{c.close()}catch(e){}this.con.clear();this.visto.clear();p?.destroy();
     this.baja?.();this.baja=null;this.cuarto?.leave?.().catch(()=>{});this.cuarto=null;this.pub=null;this.otros.clear();this.yo='yo';this.modo='solo';this.mio={}}
 };
+// Al cerrar o recargar, el lugar se libera en el momento
+addEventListener('pagehide',()=>{if(Red.modo!=='solo')Red.salir()});
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
