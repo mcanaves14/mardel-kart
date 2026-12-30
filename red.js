@@ -17,9 +17,14 @@ const Red={
     c.on('close',()=>{if(this.con.get(n)===c)this.baja1(n)});c.on('error',()=>{})},
   baja1(n){this.con.delete(n);this.otros.delete('j'+n);this.visto.delete(n)},
   llamar(n){if(n===this.n||this.con.has(n)||!this.peer||this.peer.disconnected)return;try{const c=this.peer.connect(`mdk-${this.sala}-${n}`,{serialization:'json',reliable:false});if(c)this.enchufar(c)}catch(e){}},
-  async entrar(m){this.salir();this.modo=m;this.mio={};
+  async entrar(m,pref=1){this.salir();this.modo=m;this.mio={};
     if(m==='link'){
-      for(let n=1;n<=this.LUG&&!this.peer;n++){const p=await this.lugar(n);if(p){this.peer=p;this.n=n;this.yo='j'+n}}
+      // Primero el lugar del propio personaje: así casi siempre alcanza con una sola conexión.
+      // Si el servicio rechaza (varios entrando a la vez desde la misma casa), espera y reintenta.
+      const cola=[pref,1,2,3,4,5,6,7,8,9].filter((n,i,l)=>n>=1&&n<=this.LUG&&l.indexOf(n)===i);let fallas=0;
+      while(cola.length&&!this.peer){let p;try{p=await this.lugar(cola[0])}catch(e){if(++fallas>6)throw e;await new Promise(r=>setTimeout(r,700*fallas+Math.random()*1500));continue}
+        if(this.modo!==m){p?.destroy();throw new Error('cancelado')}
+        if(p){this.peer=p;this.n=cola[0];this.yo='j'+this.n}else cola.shift()}
       if(!this.peer)throw new Error('llena');const p=this.peer;
       p.on('connection',c=>this.enchufar(c));p.on('error',e=>{if(!['peer-unavailable','webrtc','network'].includes(e.type))console.warn('red',e.type)});
       p.on('disconnected',()=>{setTimeout(()=>{if(this.peer===p&&!p.destroyed)try{p.reconnect()}catch(e){}},2500)});

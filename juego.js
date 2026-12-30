@@ -225,7 +225,7 @@ addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!tactil){tactil=t
 $('solo').onclick=async()=>{Son.iniciar();Son.fx('ui');pantalla();await Red.entrar('solo');Red.poner({g:1,t:1,ch:yoCh});miRs={n:0,ph:'lobby',pts:{}};G.fase='previa';largar(listaCopa($('copa').value),+$('dif').value);tic()};
 let medio;
 $('familia').onclick=async()=>{Son.iniciar();Son.fx('ui');const b=$('familia');b.disabled=true;b.textContent='Conectando…';
-  try{medio=await deteccion||await(deteccion=Red.detectar());if(!medio)return info('red');pantalla();await Red.entrar(medio);let t=Date.now();for(const p of Red.otros.values())if(p.t>=t||typeof p.t==='number')t=Math.max(t,p.t+1);if(Red.otros.size>=5){Red.salir();return info('llena')}
+  try{medio=await deteccion||await(deteccion=Red.detectar());if(!medio)return info('red');pantalla();await Red.entrar(medio,IDS.indexOf(yoCh)+1);let t=Date.now();for(const p of Red.otros.values())if(p.t>=t||typeof p.t==='number')t=Math.max(t,p.t+1);if(Red.otros.size>=5){Red.salir();return info('llena')}
     const oc=[...Red.otros.values()].map(p=>p.ch);Red.poner({g:1,t,ch:oc.includes(yoCh)?IDS.find(i=>!oc.includes(i))||null:yoCh});yoCh=Red.mio.ch||yoCh;irLobby()}
   catch(e){console.warn(e);Red.salir();info(e.message==='llena'?'llena':'fallo')}finally{b.disabled=false;b.textContent='Jugar en familia'}};
 Red.alCaer=()=>{if(G.fase==='menu')return;menu();info('corte')};
